@@ -1,0 +1,37 @@
+{
+  "description": "Method grids of the paper: seven SpecInterp strengths and seven knob values per baseline and model family. Method strings: tilt-mcsd:<s> (SpecInterp; alias specinterp:<s>), lenient:<l>, cactus:<delta>, mix:<lam> (static DIVERSED / Mixture; lam = weight of the draft model q in (1 - lam) p + lam q), cascade:<theta> (Speculative Cascades, Diff rule). Lossless reference: specinfer. Standalone target: ar.",
+  "tree": [2, 2, 1, 1],
+  "specinterp": {
+    "method": "tilt-mcsd",
+    "strengths": [0.25, 0.5, 1, 2, 3, 4, 8]
+  },
+  "baselines": {
+    "llamagen": {
+      "lenient": [0.69, 0.58, 0.41, 0.2, 0.1, 0.047, 0.01],
+      "cactus": [1.4e-05, 4.3e-05, 0.00018, 0.0011, 0.0043, 0.014, 1.3],
+      "mix": [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875],
+      "cascade": [0.0, 0.0013, 0.0057, 0.022, 0.054, 0.092, 0.74]
+    },
+    "flexar": {
+      "lenient": [0.68, 0.56, 0.38, 0.18, 0.08, 0.033, 0.01],
+      "cactus": [6.6e-06, 2e-05, 8.4e-05, 0.00052, 0.0021, 0.0068, 0.63],
+      "mix": [0.2, 0.29, 0.43, 0.64, 0.77, 0.86, 0.977],
+      "cascade": [0.0, 8e-05, 0.00016, 0.0028, 0.0059, 0.012, 0.049]
+    }
+  },
+  "baseline_notes": {
+    "lenient": "multi-candidate form is our adaptation of the single-draft lenience rule",
+    "cactus": "K >= 2 (multi-candidate) is our extension of the single-draft rule",
+    "mix": "static mixture target, no trained weighting head",
+    "cascade": "max-probability-difference (Diff) deferral rule, applied to the full conditional including bonus and tail tokens"
+  },
+  "pairs_note": "draft (smaller) -> target (larger) pairs of the family sweeps; only smaller-to-larger pairs are used",
+  "pairs": {
+    "llamagen": ["B->L", "B->XL", "B->XXL", "B->3B", "L->XL", "L->XXL", "L->3B", "XL->XXL", "XL->3B", "XXL->3B"],
+    "flexar": ["113M->382M", "113M->1B", "113M->3B", "382M->1B", "382M->3B", "1B->3B"]
+  },
+  "samples": {
+    "llamagen": {"images": 5000, "label": "i % 1000"},
+    "flexar": {"images": 2212, "prompts": "553 GenEval prompts x 4"}
+  }
+}

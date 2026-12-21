@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+# model weights, third-party clones and run outputs stay outside version control
+checkpoints/
+third_party/
+runs/
+eval_assets/
+*.npz
+*.npy
+*.pt
+*.safetensors
+*.pb
+# results written by the tests and benchmarks
+results_*.json
+src/validation_tilt_mcsd/
+kv_test_*.json
+*.log

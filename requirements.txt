@@ -1,0 +1,18 @@
+# Generation / speed (one environment per model family; versions used for the paper's runs)
+#   LlamaGen experiments: python 3.10+, torch 2.5.1 (CUDA 12.4), triton 3.1.0
+#   FlexAR experiments:   python 3.11, torch 2.7.1+cu126, triton 3.3.1
+torch>=2.5.1
+triton>=3.1.0 ; platform_system == "Linux"
+numpy
+scipy
+Pillow
+# FlexAR only: the official packages of the FlexAR / FlexTok release and their dependencies
+#   flextok_ar (apple/ml-search-over-tokens @ e7564c55), l3m (apple/ml-l3m @ 2510ed45), flextok
+hydra-core
+omegaconf
+safetensors
+timm
+transformers
+# Evaluation runs in separate environments:
+#   LlamaGen FID / Recall: tensorflow (the ADM evaluator of LlamaGen's evaluations/c2i), numpy, scipy
+#   GenEval: the official GenEval environment (torch 2.0, mmdet, mmcv, open_clip, clip-benchmark, opencv)
