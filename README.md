@@ -1,47 +1,41 @@
 <div align="center">
 
-<img src="assets/logo.png" width="96" alt="SpecInterp logo">
+<img src="assets/hero.webp" width="100%" alt="SpecInterp: From Model Points to Capability Surfaces. Efficient training-free interpolation via speculative decoding.">
 
-<h1>SpecInterp</h1>
+<p><a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-5eead4?style=for-the-badge&labelColor=0d1238" alt="License: MIT"></a> <a href="#installation"><img src="https://img.shields.io/badge/Python-3.10%2B-a78bfa?style=for-the-badge&labelColor=0d1238&logo=python&logoColor=white" alt="Python: 3.10+"></a> <a href="#installation"><img src="https://img.shields.io/badge/PyTorch-2.5%20%7C%202.7-ffc861?style=for-the-badge&labelColor=0d1238&logo=pytorch&logoColor=white" alt="PyTorch: 2.5 | 2.7"></a> <a href="#method"><img src="https://img.shields.io/badge/Models-frozen-c4b5fd?style=for-the-badge&labelColor=0d1238" alt="Models: frozen"></a></p>
 
-<p><b>From Model Points to Capability Surfaces:<br>Efficient Training-Free Interpolation via Speculative Decoding</b></p>
+<b><a href="#overview">Overview</a> · <a href="#method">Method</a> · <a href="#results">Results</a> · <a href="#installation">Installation</a> · <a href="#quick-start">Quick start</a> · <a href="#reproducing-the-paper">Reproduce</a> · <a href="#citation">Citation</a></b>
 
-<p><sub>Official PyTorch implementation</sub></p>
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)&nbsp;
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](#installation)&nbsp;
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.5%20%7C%202.7-ee4c2c.svg)](#installation)&nbsp;
-[![Training-free](https://img.shields.io/badge/training-free-8a2be2.svg)](#method)
+<sub>Official PyTorch implementation</sub>
 
 </div>
+
+<br>
+
+<img src="assets/stats.png" width="100%" alt="12.51% larger coverage on LlamaGen and 7.81% on FlexAR over the best baseline; 329 to 500 tokens per second on LlamaGen B to L as s goes from 0 to 8; no training.">
+
+**TL;DR.** SpecInterp turns a draft–target pair of frozen models into a continuum of speed–quality operating points: a single knob $s$ relaxes fidelity to the large model in exchange for higher draft acceptance, and speculative decoding turns that acceptance into speed. No training or parameter updates are needed.
+
+## 🎛️ One knob, from the large model to the small one
+
+<img src="assets/demo.webp" width="100%" alt="Animation: as the strength s grows from 1 to 8, the node law moves from the target to the draft, the generated chair changes, and FlexAR 113M to 3B speeds up from 167 to 254 tokens per second.">
+
+<p align="center"><em>Turning up s moves the sampled law from the target toward the draft. Images and measurements: FlexAR 113M → 3B.</em></p>
 
 <p align="center">
   <img src="assets/teaser.png" width="95%" alt="SpecInterp teaser">
 </p>
-<p align="center"><em>Two frozen models, more inference-time choices: SpecInterp interpolates between a small and a large frozen model at inference time, and a larger strength s favors the small model's proposals over fidelity to the large model.</em></p>
+<p align="center"><em>Two frozen models, more inference-time choices: SpecInterp interpolates between a small and a large frozen model at inference time.</em></p>
 
-**TL;DR.** SpecInterp turns a draft–target pair of frozen models into a continuum of speed–quality operating points: a single knob $s$ relaxes fidelity to the large model in exchange for higher draft acceptance, and speculative decoding turns that acceptance into speed. No training or parameter updates are needed.
+<a id="overview"></a>
 
-## Contents
-
-- [Overview](#overview)
-- [Highlights](#highlights)
-- [Method](#method)
-- [Results](#results)
-- [Installation](#installation)
-- [Checkpoints](#checkpoints)
-- [Quick start](#quick-start)
-- [Reproducing the paper](#reproducing-the-paper)
-- [Tests](#tests)
-- [Citation](#citation)
-- [Acknowledgements](#acknowledgements)
-- [License](#license)
-
-## Overview
+## 🔭 Overview
 
 Model families usually ship a small number of discrete pretrained sizes, while users want flexible trade-offs between inference speed and output quality, and training extra models to fill the gaps is costly. We call the set of speed–quality combinations attainable from a family's frozen models its **capability surface**, and aim to expand it without training. Speculative decoding verifies draft proposals in parallel while preserving the larger model's distribution; moving the sampling distribution toward the smaller model increases acceptance, amortizing verification over more output tokens. SpecInterp is a training-free distribution-interpolation method that selects this distribution through a KL–TV objective balancing target fidelity against draft acceptance.
 
-## Highlights
+<a id="highlights"></a>
+
+## ✨ Highlights
 
 - **Training-free.** All checkpoints stay frozen; SpecInterp only changes how drafted tokens are verified.
 - **One knob.** A single strength $s \ge 0$ trades target fidelity for draft acceptance. At $s = 0$ it is lossless speculative decoding (SpecInfer); larger $s$ moves the output toward the draft model.
@@ -49,7 +43,9 @@ Model families usually ship a small number of discrete pretrained sizes, while u
 - **Two model families.** Class-conditional LlamaGen (B, L, XL, XXL, 3B) on ImageNet and text-to-image FlexAR (113M, 382M, 1B, 3B) on GenEval.
 - **Larger capability surface.** 12.51% larger speed–quality coverage area on LlamaGen and 7.81% on FlexAR than each task's strongest baseline.
 
-## Method
+<a id="method"></a>
+
+## 🧠 Method
 
 <div align="center">
   <img src="assets/method.png" width="85%" alt="SpecInterp method overview"><br>
@@ -72,7 +68,9 @@ M_s(y)=p(y)\,\mathrm{clip}\!\left(\frac{q(y)}{p(y)},\,A,\,A e^{s}\right),\qquad 
 
 Inside the clipping band $M_s$ copies the draft, so a first candidate there is always accepted; outside it, $M_s$ is capped at $Ae^{s}p$ or floored at $Ap$. The strength $s$ is the width of the band on the log scale, so $\log(M_s/p)$ spans at most $s$. The drafted candidates are verified against $M_s$ with SpecInfer-style recursive rejection sampling on the tree $(2, 2, 1, 1)$, which emits exactly $M_s$ at each reached internal node; $s = 0$ recovers the target's autoregressive law.
 
-## Results
+<a id="results"></a>
+
+## 📈 Results
 
 <p align="center">
   <img src="assets/tradeoffs.png" width="95%" alt="Speed-quality trade-offs">
@@ -115,7 +113,9 @@ Speed–quality coverage area (%; higher is better). $S_0$ holds the two standal
 </p>
 <p align="center"><em>Frontiers of the model-family capability surfaces for LlamaGen (left) and FlexAR (right). Colors identify model pairs, marker shapes the interpolation strength, and stars the standalone AR models. The LlamaGen FID axis is inverted.</em></p>
 
-## Installation
+<a id="installation"></a>
+
+## ⚙️ Installation
 
 * LlamaGen: python 3.10+, torch 2.5.1 (CUDA 12.4), triton 3.1.0
 * FlexAR: python 3.11, torch 2.7.1+cu126, triton 3.3.1, `flextok_ar` (search-over-tokens @ e7564c55),
@@ -126,7 +126,9 @@ Speed–quality coverage area (%; higher is better). $S_0$ holds the two standal
 pip install -r requirements.txt
 ```
 
-## Checkpoints
+<a id="checkpoints"></a>
+
+## 📦 Checkpoints
 
 <details open>
 <summary>Required weights, code and evaluation assets</summary>
@@ -148,7 +150,9 @@ pip install -r requirements.txt
 > [!NOTE]
 > Set `generation.cfg_factor: 1.5` in the `config.yaml` of every FlexAR model.
 
-## Quick start
+<a id="quick-start"></a>
+
+## 🚀 Quick start
 
 Generate a few LlamaGen B→L samples with lossless SpecInfer and SpecInterp at $s = 1$:
 
@@ -170,7 +174,9 @@ Every script takes a comma-separated list of method strings:
 
 Tree (2, 2, 1, 1). Grids: `configs/grids.json`.
 
-## Reproducing the paper
+<a id="reproducing-the-paper"></a>
+
+## 🔬 Reproducing the paper
 
 <details>
 <summary><b>LlamaGen B → L</b> (Figure 3a, Tables 1–2)</summary>
@@ -253,7 +259,9 @@ One idle RTX 4090, batch 1, bf16. Baselines and family pairs: the same commands 
 
 </details>
 
-## Tests
+<a id="tests"></a>
+
+## ✅ Tests
 
 <details>
 <summary>Unit and correctness tests</summary>
@@ -272,14 +280,20 @@ python src/kv/test_kv_engine.py --model tiny --device cpu
 
 </details>
 
-## Citation
+<a id="citation"></a>
+
+## 📝 Citation
 
 Citation information will be added after the review process.
 
-## Acknowledgements
+<a id="acknowledgements"></a>
+
+## 🙏 Acknowledgements
 
 This code builds on [LlamaGen](https://github.com/FoundationVision/LlamaGen), FlexAR and FlexTok, the SpecInfer tree-verification scheme, the ADM evaluator for FID and recall, and [GenEval](https://github.com/djghosh13/geneval); we thank their authors for making them available.
 
-## License
+<a id="license"></a>
+
+## 📄 License
 
 MIT
